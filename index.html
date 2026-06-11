@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Password Strength Analyzer</title>
+
+<style>
+body {
+    font-family: Arial;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #00c9ff, #92fe9d);
+    color: white;
+}
+
+.container {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(10px);
+    padding: 30px;
+    border-radius: 15px;
+    width: 350px;
+    text-align: center;
+}
+
+input {
+    width: 90%;
+    padding: 10px;
+    margin: 10px;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    padding: 10px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    background: #0046c9;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+#bar {
+    height: 10px;
+    border-radius: 5px;
+    margin-top: 10px;
+    background: rgb(16, 77, 138);
+}
+
+.result, .history {
+    margin-top: 10px;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🔐 Password Analyzer</h2>
+
+    <input type="text" id="username" placeholder="Enter Username">
+    <input type="password" id="password" placeholder="Enter Password" oninput="analyze()">
+
+    <label>
+        <input type="checkbox" onclick="togglePassword()"> Show Password
+    </label>
+
+    <br>
+
+    <button onclick="generatePassword()">Generate</button>
+    <button onclick="copyPassword()">Copy</button>
+
+    <div id="bar"></div>
+    <div class="result" id="result"></div>
+
+    <div class="history" id="history"></div>
+</div>
+
+<script>
+
+let historyList = [];
+
+// Show/Hide password
+function togglePassword() {
+    let field = document.getElementById("password");
+    field.type = (field.type === "password") ? "text" : "password";
+}
+
+// Generate Password
+function generatePassword() {
+    let chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%";
+    let pass = "";
+
+    for (let i = 0; i < 12; i++) {
+        pass += chars[Math.floor(Math.random() * chars.length)];
+    }
+
+    let field = document.getElementById("password");
+    field.value = pass;
+    field.type = "text";
+
+    saveHistory(pass);
+    analyze();
+}
+
+// Copy Password
+function copyPassword() {
+    let pass = document.getElementById("password").value;
+
+    navigator.clipboard.writeText(pass);
+    alert("Password copied! 📋");
+}
+
+// Save History
+function saveHistory(pass) {
+    if (pass && !historyList.includes(pass)) {
+        historyList.unshift(pass);
+        if (historyList.length > 3) historyList.pop();
+    }
+
+    document.getElementById("history").innerHTML =
+        "🕓 History:<br>" + historyList.join("<br>");
+}
+
+// Suggest Password
+function suggestPassword() {
+    let chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%";
+    let pass = "";
+
+    for (let i = 0; i < 10; i++) {
+        pass += chars[Math.floor(Math.random() * chars.length)];
+    }
+
+    return pass;
+}
+
+// Analyzer (LIVE)
+function analyze() {
+    let username = document.getElementById("username").value.toLowerCase();
+    let password = document.getElementById("password").value;
+
+    let score = 0;
+    let msg = "";
+    let missing = "";
+
+    if (password.length >= 8) score += 20;
+    else missing += "❌ Too short<br>";
+
+    if (/[A-Z]/.test(password)) score += 20;
+    else missing += "❌ No uppercase<br>";
+
+    if (/[a-z]/.test(password)) score += 20;
+    else missing += "❌ No lowercase<br>";
+
+    if (/[0-9]/.test(password)) score += 20;
+    else missing += "❌ No number<br>";
+
+    if (/[^A-Za-z0-9]/.test(password)) score += 20;
+    else missing += "❌ No special char<br>";
+
+    let common = ["123456", "password", "admin"];
+    for (let c of common) {
+        if (password.toLowerCase().includes(c)) {
+            score -= 30;
+            msg += "⚠ Common password<br>";
+        }
+    }
+
+    if (password.toLowerCase().includes(username) && username !== "") {
+        msg += "⚠ Contains username<br>";
+    }
+
+    let strength = "";
+    let color = "";
+
+    if (score < 40) {
+        strength = "WEAK 😢";
+        color = "red";
+    } else if (score < 70) {
+        strength = "MEDIUM 😐";
+        color = "orange";
+    } else {
+        strength = "STRONG 💪";
+        color = "green";
+    }
+
+    let bar = document.getElementById("bar");
+    bar.style.width = score + "%";
+    bar.style.background = color;
+
+    if (score < 70 && password.length > 0) {
+        msg += "💡 Suggestion: " + suggestPassword() + "<br>";
+    }
+
+    document.getElementById("result").innerHTML =
+        "Score: " + score + "/100<br>" +
+        "Strength: " + strength + "<br><br>" +
+        missing + msg;
+}
+
+</script>
+
+</body>
+</html>
